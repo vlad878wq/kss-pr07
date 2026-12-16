@@ -1,0 +1,57 @@
+@base = http://localhost:3000/api/v1
+
+### Вхід здобувача
+# @name studentLogin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"a.petrenko@college.example.ua","password":"student123"}
+
+### Створення заявки
+# @name createTicket
+POST {{base}}/tickets
+Authorization: Bearer {{studentLogin.response.body.accessToken}}
+Content-Type: application/json
+X-Request-Id: pr07-demo-0001
+
+{"title":"Перевірка конвеєра ПР7","priority":"low"}
+
+### Здобувач: 403
+POST {{base}}/tickets/{{createTicket.response.body.id}}/status
+Authorization: Bearer {{studentLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{"status":"in_progress"}
+
+### Вхід викладача
+# @name teacherLogin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"m.koval@college.example.ua","password":"teacher123"}
+
+### Викладач: 200
+POST {{base}}/tickets/{{createTicket.response.body.id}}/status
+Authorization: Bearer {{teacherLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{"status":"in_progress"}
+
+### Без токена: 401
+GET {{base}}/tickets
+
+### Server-Timing, власний ідентифікатор: 200
+GET {{base}}/health
+X-Request-Id: pr07-demo-0001
+
+### Некоректні ідентифікатори: 400
+GET {{base}}/tickets/0
+Authorization: Bearer {{studentLogin.response.body.accessToken}}
+
+###
+GET {{base}}/tickets/-1
+Authorization: Bearer {{studentLogin.response.body.accessToken}}
+
+###
+GET {{base}}/tickets/1.5
+Authorization: Bearer {{studentLogin.response.body.accessToken}}
